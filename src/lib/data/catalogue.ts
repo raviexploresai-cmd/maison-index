@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import type { Collection, DesignConcept, Designer, FashionHouse, Source } from "../types";
+import type { Collection, DesignConcept, Designer, FashionHouse, Source, VerificationStatus } from "../types";
 import { DESIGNERS } from "../seed/designers";
 import { HOUSES } from "../seed/houses";
 import { POSITIONS, type SeedPosition } from "../seed/positions";
@@ -19,6 +19,10 @@ export interface Catalogue {
   collections: Collection[];
   concepts: DesignConcept[];
   sources: Record<string, Source>;
+  /** Editor-entered records (Supabase only). */
+  works: { designerSlug: string | null; houseSlug: string | null; title: string; kind: string | null; year: string | null; relevance: string | null; sourceIds: string[]; verification: VerificationStatus }[];
+  collaborations: { designerSlug: string | null; project: string; date: string | null; personality: string | null; contribution: string | null; significance: string | null; personalOrStudio: string | null; sourceIds: string[]; verification: VerificationStatus }[];
+  careers: { designerSlug: string; kind: string; organisation: string | null; role: string | null; start: string | null; end: string | null; description: string | null; sourceIds: string[]; verification: VerificationStatus }[];
   backend: "supabase" | "seed";
 }
 
@@ -74,6 +78,9 @@ function seedCatalogue(): Catalogue {
     collections: COLLECTIONS,
     concepts: CONCEPTS,
     sources: Object.fromEntries([...SOURCES, ...memory().extraSources].map((s) => [s.id, s])),
+    works: [],
+    collaborations: [],
+    careers: [],
     backend: "seed",
   };
 }
@@ -81,13 +88,16 @@ function seedCatalogue(): Catalogue {
 async function supabaseCatalogue(): Promise<Catalogue | null> {
   const db = supabasePublic();
   if (!db) return null;
-  const [d, h, p, c, k, s] = await Promise.all([
+  const [d, h, p, c, k, s, w, cb, cr] = await Promise.all([
     db.from("designers").select("*, designer_design_languages(concept_slug, reason)").in("status", ["published", "stub"]).limit(5000),
     db.from("fashion_houses").select("*").in("status", ["published", "stub"]).limit(2000),
     db.from("designer_positions").select("*").limit(20000),
     db.from("collections").select("*, collection_images(*)").eq("status", "published").order("year", { ascending: false }).limit(5000),
     db.from("design_languages").select("*"),
     db.from("research_sources").select("*").limit(20000),
+    db.from("iconic_works").select("*").limit(5000),
+    db.from("collaborations").select("*").limit(5000),
+    db.from("career_experiences").select("*").order("start_date").limit(10000),
   ]);
   const err = d.error ?? h.error ?? p.error ?? c.error ?? k.error ?? s.error;
   if (err) {
@@ -105,6 +115,9 @@ async function supabaseCatalogue(): Promise<Catalogue | null> {
     collections: (c.data ?? []).map(mapCollection),
     concepts: (k.data ?? []).map(mapConcept),
     sources: Object.fromEntries((s.data ?? []).map((r) => [r.id, mapSource(r)])),
+    works: (w.data ?? []).map((r) => ({ designerSlug: r.designer_slug, houseSlug: r.house_slug, title: r.title, kind: r.kind, year: r.year, relevance: r.relevance, sourceIds: r.source_ids ?? [], verification: r.verification })),
+    collaborations: (cb.data ?? []).map((r) => ({ designerSlug: r.designer_slug, project: r.project, date: r.date, personality: r.personality, contribution: r.contribution, significance: r.significance, personalOrStudio: r.personal_or_studio, sourceIds: r.source_ids ?? [], verification: r.verification })),
+    careers: (cr.data ?? []).map((r) => ({ designerSlug: r.designer_slug, kind: r.kind, organisation: r.organisation, role: r.role, start: r.start_date, end: r.end_date, description: r.description, sourceIds: r.source_ids ?? [], verification: r.verification })),
     backend: "supabase",
   };
 }

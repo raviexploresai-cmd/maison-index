@@ -8,9 +8,11 @@ import { NAV } from "@/lib/nav";
 import { GlobalSearch } from "./GlobalSearch";
 
 export function Header({ signedIn, isAdmin }: { signedIn: boolean; isAdmin: boolean }) {
-  const [open, setOpen] = useState(false);
   const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
+  // The menu is open only for the path it was opened on, so navigating closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === path;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenOn((typeof v === "function" ? v(open) : v) ? path : null);
   useEffect(() => {
     document.body.style.overflow = open ? "hidden" : "";
   }, [open]);

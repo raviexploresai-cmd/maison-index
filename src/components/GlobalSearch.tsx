@@ -24,10 +24,7 @@ export function GlobalSearch({ variant = "bar", autoFocus = false, onNavigate }:
 
   useEffect(() => {
     const term = q.trim();
-    if (term.length < 2) {
-      setR(null);
-      return;
-    }
+    if (term.length < 2) return;
     const ctrl = new AbortController();
     const t = setTimeout(() => {
       fetch(`/api/search?q=${encodeURIComponent(term)}`, { signal: ctrl.signal })

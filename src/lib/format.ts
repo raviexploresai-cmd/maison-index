@@ -56,3 +56,7 @@ export function initials(name: string) {
     .map((w) => w[0])
     .join("");
 }
+
+export const todayISO = () => new Date().toISOString().slice(0, 10);
+export const dayIndex = () => Math.floor(Date.now() / 86_400_000);
+export const daysAgoISO = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString();

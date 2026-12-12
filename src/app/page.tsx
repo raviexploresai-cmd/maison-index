@@ -4,7 +4,7 @@ import { GlobalSearch } from "@/components/GlobalSearch";
 import { ArrowLink, Container, SectionHeading, StatusBadge } from "@/components/ui";
 import { designersForConcept, getCatalogue, positionsFor } from "@/lib/data/catalogue";
 import { listProfiles } from "@/lib/data/store";
-import { fmtDate, yearOf } from "@/lib/format";
+import { dayIndex, fmtDate, todayISO, yearOf } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ export default async function Home() {
     return house ? { house, current } : null;
   }).filter((x) => x !== null);
   const recent = [...cat.collections].filter((c) => c.year >= 2026).sort((a, b) => b.year - a.year).slice(0, 4);
-  const day = Math.floor(Date.now() / 86_400_000);
+  const day = dayIndex();
   const concept = cat.concepts[day % cat.concepts.length];
   const conceptDesigners = concept ? designersForConcept(cat, concept.slug).slice(0, 5) : [];
   const heritage = HERITAGE.map((s) => cat.houses.find((h) => h.slug === s)).filter((h) => h !== undefined);
@@ -76,7 +76,7 @@ export default async function Home() {
         {/* B — CURRENT CREATIVE LEADERSHIP */}
         <section>
           <SectionHeading index="B" kicker="Current creative leadership" title="Who leads each house now" action={<ArrowLink href="/timelines">Creative timelines</ArrowLink>}>
-            Verified against official announcements and press coverage. Status as of {fmtDate(new Date().toISOString().slice(0, 10))}; dates of appointment and first collection are kept separate.
+            Verified against official announcements and press coverage. Status as of {fmtDate(todayISO())}; dates of appointment and first collection are kept separate.
           </SectionHeading>
           <div className="grid border-l border-t border-stone/70 sm:grid-cols-2 lg:grid-cols-4">
             {leadership.map(({ house, current }) => (

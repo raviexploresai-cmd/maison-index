@@ -6,10 +6,15 @@
 create schema if not exists extensions;
 create extension if not exists pg_trgm with schema extensions;
 create extension if not exists unaccent with schema extensions;
+grant usage on schema extensions to anon, authenticated, service_role;
 
 -- Immutable unaccent wrapper so it can be used in generated columns / indexes.
 create or replace function public.f_unaccent(text) returns text
 language sql immutable parallel safe strict as $$ select extensions.unaccent('extensions.unaccent'::regdictionary, $1) $$;
+
+-- array_to_string is only STABLE; this wrapper is safe for text[] and usable in generated columns.
+create or replace function public.f_join(text[]) returns text
+language sql immutable parallel safe as $$ select coalesce(array_to_string($1, ' '), '') $$;
 
 -- ───────────────────────────── users ─────────────────────────────
 create table if not exists public.users (
@@ -78,7 +83,7 @@ create table if not exists public.fashion_houses (
   verification text not null default 'partially_verified',
   status text not null default 'published' check (status in ('published', 'draft', 'stub', 'archived')),
   search tsvector generated always as (
-    to_tsvector('simple', public.f_unaccent(coalesce(name, '') || ' ' || coalesce(country, '') || ' ' || array_to_string(founders, ' ')))
+    to_tsvector('simple', public.f_unaccent(coalesce(name, '') || ' ' || coalesce(country, '') || ' ' || public.f_join(founders)))
   ) stored,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -108,7 +113,7 @@ create table if not exists public.designers (
   origin text not null default 'curated' check (origin in ('curated', 'ai')),
   status text not null default 'published' check (status in ('published', 'draft', 'stub', 'archived')),
   search tsvector generated always as (
-    to_tsvector('simple', public.f_unaccent(coalesce(name, '') || ' ' || array_to_string(aka, ' ') || ' ' || coalesce(nationality, '')))
+    to_tsvector('simple', public.f_unaccent(coalesce(name, '') || ' ' || public.f_join(aka) || ' ' || coalesce(nationality, '')))
   ) stored,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
@@ -136,7 +141,7 @@ create table if not exists public.designer_positions (
   note text,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (designer_slug, house_slug, role, start_date)
+  unique nulls not distinct (designer_slug, house_slug, role, start_date)
 );
 create index if not exists positions_designer_idx on public.designer_positions (designer_slug);
 create index if not exists positions_house_idx on public.designer_positions (house_slug, status);
@@ -423,8 +428,14 @@ alter table public.app_settings enable row level security;
 alter table public.error_log enable row level security;
 
 -- Users: see and edit own row; admins see all.
+drop policy if exists users_self_read on public.users;
 create policy users_self_read on public.users for select using (id = auth.uid() or public.is_admin());
-create policy users_self_update on public.users for update using (id = auth.uid()) with check (id = auth.uid() and role = (select role from public.users where id = auth.uid()));
+-- Users may edit their own profile but never change their own role (role changes go through admins).
+create or replace function public.my_role() returns text
+language sql stable security definer set search_path = public as $$ select role from public.users where id = auth.uid() $$;
+drop policy if exists users_self_update on public.users;
+create policy users_self_update on public.users for update using (id = auth.uid()) with check (id = auth.uid() and role = public.my_role());
+drop policy if exists users_admin_all on public.users;
 create policy users_admin_all on public.users for all using (public.is_admin()) with check (public.is_admin());
 
 -- Public catalogue: anyone reads published rows; only admins write.
@@ -433,47 +444,71 @@ declare t text;
 begin
   foreach t in array array['research_sources','design_languages','designer_design_languages','designer_positions','career_experiences','collection_images','iconic_works','collaborations','research_claims']
   loop
+    execute format('drop policy if exists %I_read on public.%I', t, t);
+    execute format('drop policy if exists %I_admin on public.%I', t, t);
     execute format('create policy %I_read on public.%I for select using (true)', t, t);
     execute format('create policy %I_admin on public.%I for all using (public.is_admin()) with check (public.is_admin())', t, t);
   end loop;
 end $$;
 
+drop policy if exists designers_read on public.designers;
 create policy designers_read on public.designers for select using (status in ('published', 'stub') or public.is_admin());
+drop policy if exists designers_admin on public.designers;
 create policy designers_admin on public.designers for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists houses_read on public.fashion_houses;
 create policy houses_read on public.fashion_houses for select using (status in ('published', 'stub') or public.is_admin());
+drop policy if exists houses_admin on public.fashion_houses;
 create policy houses_admin on public.fashion_houses for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists collections_read on public.collections;
 create policy collections_read on public.collections for select using (status = 'published' or public.is_admin());
+drop policy if exists collections_admin on public.collections;
 create policy collections_admin on public.collections for all using (public.is_admin()) with check (public.is_admin());
 
 -- AI profiles: readable unless rejected/archived (they are clearly labelled drafts); writes via server or admin.
+drop policy if exists profiles_read on public.research_profiles;
 create policy profiles_read on public.research_profiles for select using (review_state in ('pending', 'approved') or public.is_admin());
+drop policy if exists profiles_admin on public.research_profiles;
 create policy profiles_admin on public.research_profiles for all using (public.is_admin()) with check (public.is_admin());
+drop policy if exists profile_updates_admin on public.profile_updates;
 create policy profile_updates_admin on public.profile_updates for all using (public.is_admin()) with check (public.is_admin());
 
 -- Jobs: owners read their own; server (service role) writes.
+drop policy if exists jobs_owner_read on public.research_jobs;
 create policy jobs_owner_read on public.research_jobs for select using (user_id = auth.uid() or public.is_admin());
 
 -- Personal workspace: strictly private to the owner.
+drop policy if exists bookmarks_owner on public.bookmarks;
 create policy bookmarks_owner on public.bookmarks for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists notes_owner on public.research_notes;
 create policy notes_owner on public.research_notes for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists lists_owner on public.research_lists;
 create policy lists_owner on public.research_lists for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+drop policy if exists list_items_owner on public.research_list_items;
 create policy list_items_owner on public.research_list_items for all
   using (exists (select 1 from public.research_lists l where l.id = list_id and l.user_id = auth.uid()))
   with check (exists (select 1 from public.research_lists l where l.id = list_id and l.user_id = auth.uid()));
 
 -- Usage: owners read their own; admins read all.
+drop policy if exists usage_owner_read on public.usage_events;
 create policy usage_owner_read on public.usage_events for select using (user_id = auth.uid() or public.is_admin());
 
 -- Settings: anyone can read limits; only admins change them.
+drop policy if exists settings_read on public.app_settings;
 create policy settings_read on public.app_settings for select using (true);
+drop policy if exists settings_admin on public.app_settings;
 create policy settings_admin on public.app_settings for all using (public.is_admin()) with check (public.is_admin());
 
+drop policy if exists error_log_admin on public.error_log;
 create policy error_log_admin on public.error_log for select using (public.is_admin());
 
 -- ═══════════════════════════ Storage (licensed images) ═══════════════════════════
 insert into storage.buckets (id, name, public) values ('licensed-images', 'licensed-images', true)
 on conflict (id) do nothing;
+drop policy if exists "licensed images public read" on storage.objects;
 create policy "licensed images public read" on storage.objects for select using (bucket_id = 'licensed-images');
+drop policy if exists "licensed images admin write" on storage.objects;
 create policy "licensed images admin write" on storage.objects for insert with check (bucket_id = 'licensed-images' and public.is_admin());
+drop policy if exists "licensed images admin update" on storage.objects;
 create policy "licensed images admin update" on storage.objects for update using (bucket_id = 'licensed-images' and public.is_admin());
+drop policy if exists "licensed images admin delete" on storage.objects;
 create policy "licensed images admin delete" on storage.objects for delete using (bucket_id = 'licensed-images' and public.is_admin());

@@ -48,6 +48,7 @@ export function ResearchConsole({
   const [refine, setRefine] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const pollRef = useRef<(id: string) => void>(() => undefined);
   const poll = useCallback(async (id: string) => {
     try {
       const r = await fetch(`/api/research/jobs/${id}`, { cache: "no-store" });
@@ -56,19 +57,23 @@ export function ResearchConsole({
       setJob(j.job);
       const s = j.job.stage as string;
       if (["complete", "failed", "needs_disambiguation", "not_a_designer"].includes(s)) return;
-      timer.current = setTimeout(() => poll(id), 2500);
+      timer.current = setTimeout(() => pollRef.current(id), 2500);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Network error while checking progress. Retrying…");
-      timer.current = setTimeout(() => poll(id), 6000);
+      timer.current = setTimeout(() => pollRef.current(id), 6000);
     }
   }, []);
 
   useEffect(() => {
-    if (initialJobId) poll(initialJobId);
+    pollRef.current = poll;
+  }, [poll]);
+
+  useEffect(() => {
+    if (initialJobId) timer.current = setTimeout(() => pollRef.current(initialJobId), 0);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [initialJobId, poll]);
+  }, [initialJobId]);
 
   const start = async (opts: { force?: boolean; chosenIdentity?: string } = {}) => {
     const q = query.trim();

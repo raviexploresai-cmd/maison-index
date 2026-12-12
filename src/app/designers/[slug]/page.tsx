@@ -88,7 +88,7 @@ export default async function DesignerPage({ params, searchParams }: PageProps<"
                 </figcaption>
               </figure>
             ) : (
-              <Monogram name={d.name} dark className="aspect-[3/4] w-full" />
+              <Monogram name={d.name} dark className="aspect-[3/4] w-full max-w-sm md:max-w-none" />
             )}
           </div>
           <div className="md:col-span-8 md:pl-6">
