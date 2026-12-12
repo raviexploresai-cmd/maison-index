@@ -1,26 +1,120 @@
 @import "tailwindcss";
 
+/* ───────────────────────── MAISON INDEX design tokens ───────────────────────── */
+@theme {
+  --color-ivory: #f6f1e7;
+  --color-paper: #fbf8f2;
+  --color-bone: #ece5d8;
+  --color-stone: #d8cfc0;
+  --color-taupe: #a89c8a;
+  --color-greige: #7d746a;
+  --color-charcoal: #2b2926;
+  --color-ink: #141312;
+  --color-bronze: #8a6a43;
+  --color-bronze-light: #b8956a;
+  --color-verified: #4f6b4a;
+  --color-partial: #8a6a43;
+  --color-unconfirmed: #8c4a3c;
+  --color-analysis: #4d5a73;
+
+  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --font-sans: var(--font-inter), "Inter", system-ui, sans-serif;
+
+  --tracking-label: 0.22em;
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  color-scheme: light;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-charcoal);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: var(--color-ink);
+  color: var(--color-ivory);
+}
+
+@layer components {
+  .label {
+    @apply font-sans text-[0.68rem] font-medium uppercase tracking-[var(--tracking-label)] text-greige;
+  }
+  .display {
+    @apply font-serif font-light leading-[0.95] tracking-[-0.01em] text-ink;
+  }
+  .rule {
+    @apply border-t border-stone/70;
+  }
+  .prose-research {
+    @apply font-sans text-[0.97rem] leading-[1.75] text-charcoal;
+  }
+  .prose-research p + p {
+    @apply mt-4;
+  }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 px-6 py-3 text-[0.72rem] font-medium uppercase tracking-[0.2em] transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-40;
+  }
+  .btn-primary {
+    @apply btn bg-ink text-ivory hover:bg-bronze;
+  }
+  .btn-ghost {
+    @apply btn border border-ink text-ink hover:bg-ink hover:text-ivory;
+  }
+  .btn-quiet {
+    @apply btn px-0 py-1 text-greige hover:text-ink;
+  }
+  .field {
+    @apply w-full border-0 border-b border-stone bg-transparent px-0 py-3 font-sans text-[0.95rem] text-ink placeholder:text-taupe focus:border-ink focus:outline-none focus:ring-0;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1 border border-stone px-3 py-1 text-[0.7rem] uppercase tracking-[0.14em] text-greige transition hover:border-ink hover:text-ink;
+  }
+  .chip-active {
+    @apply border-ink bg-ink text-ivory hover:text-ivory;
+  }
+  .link-underline {
+    @apply underline decoration-stone decoration-1 underline-offset-4 transition hover:decoration-ink;
+  }
+}
+
+/* Decorative pleat artwork used where licensed photography is not yet available */
+.pleats {
+  background:
+    repeating-linear-gradient(
+      100deg,
+      rgba(20, 19, 18, 0.0) 0px,
+      rgba(20, 19, 18, 0.05) 14px,
+      rgba(255, 255, 255, 0.35) 22px,
+      rgba(20, 19, 18, 0.0) 34px
+    ),
+    radial-gradient(120% 90% at 70% 20%, #efe7d8 0%, #d8cbb5 45%, #9c8b72 100%);
+}
+.pleats-dark {
+  background:
+    repeating-linear-gradient(
+      96deg,
+      rgba(255, 255, 255, 0.0) 0px,
+      rgba(255, 255, 255, 0.04) 10px,
+      rgba(255, 255, 255, 0.10) 16px,
+      rgba(255, 255, 255, 0.0) 26px
+    ),
+    radial-gradient(120% 100% at 30% 10%, #3a3631 0%, #1d1b19 55%, #0e0d0c 100%);
+}
+.grain::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.18;
+  mix-blend-mode: multiply;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)' opacity='0.5'/></svg>");
 }
