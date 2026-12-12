@@ -245,3 +245,21 @@ export async function getSetting<T>(key: string, fallback: T): Promise<T> {
   const { data } = await db.from("app_settings").select("value").eq("key", key).maybeSingle();
   return (data?.value as T) ?? fallback;
 }
+
+/** Estimated spend (USD) on AI calls since the first day of the current month. */
+export async function monthSpend(): Promise<number> {
+  const db = supabaseService();
+  if (!db) return 0;
+  const start = new Date();
+  start.setUTCDate(1);
+  start.setUTCHours(0, 0, 0, 0);
+  const { data } = await db.from("usage_events").select("est_cost_usd").gte("created_at", start.toISOString()).limit(100000);
+  return (data ?? []).reduce((a, r) => a + Number(r.est_cost_usd ?? 0), 0);
+}
+
+export async function setSetting(key: string, value: unknown) {
+  const db = supabaseService();
+  if (!db) throw new Error("Settings need Supabase to be configured.");
+  const { error } = await db.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() });
+  if (error) throw new Error(error.message);
+}
