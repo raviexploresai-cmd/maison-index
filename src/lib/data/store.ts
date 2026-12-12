@@ -263,3 +263,14 @@ export async function setSetting(key: string, value: unknown) {
   const { error } = await db.from("app_settings").upsert({ key, value, updated_at: new Date().toISOString() });
   if (error) throw new Error(error.message);
 }
+
+/** Counts usage events of a kind for a user (or anonymous client) since a time. */
+export async function countUsage(kind: string, by: { userId?: string | null; clientKey: string }, sinceMs: number): Promise<number> {
+  const db = supabaseService();
+  const since = Date.now() - sinceMs;
+  if (!db) return memory().usage.filter((u) => u.kind === kind && u.at >= since && u.key === (by.userId ?? by.clientKey)).length;
+  let q = db.from("usage_events").select("id", { count: "exact", head: true }).eq("kind", kind).gte("created_at", new Date(since).toISOString());
+  q = by.userId ? q.eq("user_id", by.userId) : q.eq("client_key", by.clientKey).is("user_id", null);
+  const { count } = await q;
+  return count ?? 0;
+}
