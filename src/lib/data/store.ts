@@ -220,8 +220,10 @@ export async function upsertAiDesigner(d: Designer): Promise<void> {
 }
 
 export async function logUsage(e: { userId?: string | null; clientKey: string; kind: string; model?: string; inputTokens?: number; outputTokens?: number; webSearches?: number; webFetches?: number }) {
-  // Approximate cost for monitoring only. Opus 5.5: $4 / $20 per MTok; web search $10 per 1,000 searches.
-  const cost = ((e.inputTokens ?? 0) * 4 + (e.outputTokens ?? 0) * 20) / 1_000_000 + (e.webSearches ?? 0) * 0.01;
+  // Approximate cost for monitoring only. Free setup (Gemini free tier + Tavily free credits): $0.
+  // Claude upgrade: Opus 5.5 $4 / $20 per MTok; web search $10 per 1,000 searches.
+  const free = !e.model?.startsWith("claude");
+  const cost = free ? 0 : ((e.inputTokens ?? 0) * 4 + (e.outputTokens ?? 0) * 20) / 1_000_000 + (e.webSearches ?? 0) * 0.01;
   const db = supabaseService();
   if (!db) {
     memory().usage.push({ key: e.userId ?? e.clientKey, at: Date.now(), kind: e.kind });

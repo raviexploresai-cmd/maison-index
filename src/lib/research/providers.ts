@@ -1,6 +1,8 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
-import { env } from "../env";
+import * as z from "zod/v4";
+import { ConfigError, env, webSearchProvider } from "../env";
+import { generateJson, generateText } from "../ai/llm";
 import { addUsage, claude, FALLBACK, MODEL, type UsageTally } from "../ai/claude";
 import type { SourceRegistry } from "./sources";
 
@@ -81,57 +83,62 @@ class ClaudeWebSearchProvider implements SearchProvider {
   }
 }
 
-/** Alternative: Tavily for retrieval, Claude for note-taking over retrieved page content. */
+/** Tavily search: returns results with page content, registered as sources. Free plan: 1,000 credits a month. */
+export async function tavilySearch(query: string, registry: SourceRegistry, usage: UsageTally, opts: { advanced?: boolean; maxResults?: number; chars?: number } = {}): Promise<string[]> {
+  if (!env.tavilyKey) throw new ConfigError({ key: "TAVILY_API_KEY", message: "Web search is not configured.", where: "Free key at app.tavily.com; add TAVILY_API_KEY in Vercel → Environment Variables." });
+  const res = await fetch("https://api.tavily.com/search", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.tavilyKey}` },
+    body: JSON.stringify({ query, search_depth: opts.advanced ? "advanced" : "basic", max_results: opts.maxResults ?? 5, include_raw_content: true }),
+    signal: AbortSignal.timeout(30_000),
+  });
+  usage.webSearches += opts.advanced ? 2 : 1; // Tavily credits
+  if (res.status === 401 || res.status === 403) throw new ConfigError({ key: "TAVILY_API_KEY", message: "The Tavily key was rejected.", where: "Check TAVILY_API_KEY at app.tavily.com." });
+  if (res.status === 429 || res.status === 432 || res.status === 433) throw new Error("The free web-search allowance (Tavily) is used up or rate-limited. Try again later or next month.");
+  if (!res.ok) return [];
+  const data: any = await res.json();
+  const out: string[] = [];
+  for (const r of data.results ?? []) {
+    const s = registry.add(r.url, r.title, r.published_date ?? null);
+    if (s) out.push(`[${s.id}] ${r.title}\n${r.url}\n${String(r.raw_content || r.content || "").replace(/\s+/g, " ").slice(0, opts.chars ?? 5000)}`);
+  }
+  return out;
+}
+
+/** Free path: Tavily for retrieval (page content, not just snippets), the active model for planning and cited notes. */
 class TavilyProvider implements SearchProvider {
   name = "tavily";
   async research(brief: ResearchBrief, registry: SourceRegistry, usage: UsageTally) {
-    const client = claude();
-    const planner: any = await client.messages.create({
-      model: MODEL(),
-      max_tokens: 2000,
-      output_config: { effort: "low" },
-      messages: [{ role: "user", content: `${brief.prompt}\n\nReturn only a JSON array of ${Math.min(brief.maxSearches, 8)} precise web search queries that would answer this brief.` }],
-    } as any);
-    addUsage(usage, planner.usage);
-    const text = planner.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
+    const n = Math.min(brief.maxSearches, 5);
     let queries: string[] = [];
     try {
-      queries = JSON.parse(text.slice(text.indexOf("["), text.lastIndexOf("]") + 1));
+      const plan = await generateJson(z.object({ queries: z.array(z.string()) }), {
+        system: "You plan web searches for fashion research. Return precise search queries only.",
+        prompt: `${brief.prompt}\n\nReturn ${n} precise web search queries (designer full name plus topic; include official site, interviews, runway reviews, museum records where relevant).`,
+        maxTokens: 1500,
+        effort: "low",
+        usage,
+      });
+      queries = plan.queries;
     } catch {
-      queries = [brief.prompt.slice(0, 200)];
+      queries = [brief.prompt.split("\n")[0].slice(0, 200)];
     }
     const extracts: string[] = [];
-    for (const q of queries.slice(0, brief.maxSearches)) {
-      const res = await fetch("https://api.tavily.com/search", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${env.tavilyKey}` },
-        body: JSON.stringify({ query: q, search_depth: "advanced", max_results: 5, include_raw_content: true }),
-      });
-      usage.webSearches += 1;
-      if (!res.ok) continue;
-      const data: any = await res.json();
-      for (const r of data.results ?? []) {
-        const s = registry.add(r.url, r.title, r.published_date ?? null);
-        if (s) extracts.push(`[${s.id}] ${r.title}\n${r.url}\n${String(r.raw_content ?? r.content ?? "").slice(0, 6000)}`);
-      }
-    }
-    const writer: any = await client.messages
-      .stream({
-        model: MODEL(),
-        max_tokens: 24000,
-        system: brief.system,
-        output_config: { effort: brief.effort },
-        messages: [{ role: "user", content: `${brief.prompt}\n\nUse ONLY the retrieved sources below. After every factual statement add the matching marker such as [S3].\n\n${extracts.join("\n\n---\n\n")}` }],
-      } as any)
-      .finalMessage();
-    addUsage(usage, writer.usage);
-    return writer.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("\n");
+    for (const q of queries.slice(0, n)) extracts.push(...(await tavilySearch(q, registry, usage, { maxResults: 4 }))); // basic search = 1 free credit
+    if (!extracts.length) return "No sources could be retrieved for this brief.";
+    return generateText({
+      system: brief.system,
+      prompt: `${brief.prompt}\n\nUse ONLY the retrieved sources below. After every factual statement add the matching marker such as [S3]. Do not use any other knowledge.\n\n${extracts.join("\n\n---\n\n").slice(0, 120_000)}`,
+      maxTokens: 12000,
+      effort: brief.effort,
+      usage,
+    });
   }
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 
 export function searchProvider(): SearchProvider {
-  return env.searchProvider === "tavily" && env.tavilyKey ? new TavilyProvider() : new ClaudeWebSearchProvider();
+  return webSearchProvider() === "claude" ? new ClaudeWebSearchProvider() : new TavilyProvider();
 }
 
 export type { Anthropic };

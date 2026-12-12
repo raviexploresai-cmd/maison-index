@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { groundedAnswer } from "@/lib/ai/assist";
-import { describeAiError, MODEL } from "@/lib/ai/claude";
+import { describeAiError } from "@/lib/ai/claude";
+import { activeModel } from "@/lib/ai/llm";
 import { archiveContext } from "@/lib/ai/context";
 import { clientKey, getUser } from "@/lib/auth";
 import { getCatalogue } from "@/lib/data/catalogue";
 import { logError, logUsage } from "@/lib/data/store";
-import { configIssues, hasClaude } from "@/lib/env";
+import { configIssues, hasAI, webSearchProvider } from "@/lib/env";
 import { checkAssistantAllowed } from "@/lib/research/limits";
 
 export const dynamic = "force-dynamic";
@@ -30,7 +31,7 @@ Rules:
 export async function POST(req: Request) {
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: parsed.error.issues[0]?.message ?? "Invalid request." }, { status: 400 });
-  if (!hasClaude()) return NextResponse.json({ error: "The AI assistant is not configured on this deployment.", config: configIssues().find((i) => i.key === "ANTHROPIC_API_KEY") }, { status: 503 });
+  if (!hasAI()) return NextResponse.json({ error: "The AI assistant is not configured on this deployment.", config: configIssues().find((i) => i.key === "GEMINI_API_KEY") }, { status: 503 });
   const user = await getUser();
   const key = await clientKey();
   const blocked = await checkAssistantAllowed({ userId: user?.id, isAdmin: user?.isAdmin, clientKey: key });
@@ -40,8 +41,8 @@ export async function POST(req: Request) {
   const cat = await getCatalogue();
   const ctx = archiveContext(cat, [question, ...history.slice(-2).map((h) => h.content)].join(" "));
   try {
-    const r = await groundedAnswer({ system: SYSTEM, history, question, archive: ctx.sources.map((source) => ({ source })), archiveText: ctx.text, maxSearches: web ? 4 : 0 });
-    await logUsage({ userId: user?.id, clientKey: key, kind: "assistant", model: MODEL(), ...r.usage });
+    const r = await groundedAnswer({ system: SYSTEM, history, question, archive: ctx.sources.map((source) => ({ source })), archiveText: ctx.text, maxSearches: web && webSearchProvider() ? 4 : 0 });
+    await logUsage({ userId: user?.id, clientKey: key, kind: "assistant", model: activeModel(), ...r.usage });
     return NextResponse.json({
       answer: r.text,
       sources: r.sources.map((s) => ({ id: s.id, title: s.title, url: s.url, publisher: s.publisher })),

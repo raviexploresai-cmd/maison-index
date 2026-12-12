@@ -1,6 +1,6 @@
 # Test results
 
-Run on 12 December 2026 in the build environment (no Claude key, no Supabase project, as neither exists yet).
+Run on 12 December 2026 in the build environment (no AI, search or Supabase keys, as none exist yet). Re-run after adding the free Gemini + Tavily provider.
 Everything that could be tested without those accounts was tested. What still needs a live run is listed at the end.
 
 ## Automated checks
@@ -10,7 +10,7 @@ Everything that could be tested without those accounts was tested. What still ne
 | Type check | `npm run typecheck` | Pass |
 | Lint | `npm run lint` | Pass (0 errors, 0 warnings) |
 | Production build | `npm run build` | Pass (all routes compile) |
-| Unit and runner tests | `npm test` | 16 / 16 pass |
+| Unit and runner tests | `npm test` | 27 / 27 pass |
 | Page and API smoke test against production server | `npm run smoke` | 31 / 31 pass |
 | Database schema on PostgreSQL 16 with Supabase mocks | `bash supabase/tests/run-local.sh` | Applies cleanly, re-runs cleanly |
 | Row-level security | same script | All privacy checks pass (below) |
@@ -25,6 +25,11 @@ Everything that could be tested without those accounts was tested. What still ne
 - Source harvesting only registers URLs actually returned by the search tools.
 - Research job runner (with the network steps replaced by fixtures, everything else real): Quick and Detailed studies run end to end and store an AI-RESEARCHED DRAFT with ten sections; an ambiguous name stops at disambiguation with candidates; a non-designer produces no profile.
 
+- Free provider selection: with no Claude key the app uses Gemini + Tavily; a Claude key upgrades it; `AI_PROVIDER=gemini` forces free; missing keys produce the right configuration message (GEMINI_API_KEY first, then TAVILY_API_KEY).
+- Gemini path with a mocked Google API: structured JSON output, one repair pass for invalid JSON, token counting; identification uses Tavily results as numbered sources.
+- Tavily search with a mocked API: results become numbered sources, credits are counted, and an exhausted free allowance gives a clear message.
+- Live check: with a fake `GEMINI_API_KEY`, `/api/status` reported `ai: gemini, search: null`, research asked for `TAVILY_API_KEY`, and the assistant reached Google and returned “The Gemini API key was rejected.”
+
 ### Row-level security (`supabase/tests/rls.sql`)
 - Signing up creates a `users` row automatically.
 - A user sees their own notes and bookmarks; another user sees none and cannot modify them; anonymous visitors see none; **admins cannot read other users’ notes either**.
@@ -36,7 +41,7 @@ Everything that could be tested without those accounts was tested. What still ne
 | # | Test | Status |
 |---|---|---|
 | 1 | Search for a designer in the database opens the saved profile | **Pass** (search, `/search`, and research endpoint all return the saved profile, e.g. “Galliano” → John Galliano) |
-| 2 | Designer not in the database starts AI research and produces a draft | **Pass with fixtures; needs live run.** Pipeline, job storage, progress and draft creation verified with test fixtures. The real web search needs the Claude key. |
+| 2 | Designer not in the database starts AI research and produces a draft | **Pass with fixtures; needs live run.** Pipeline, job storage, progress and draft creation verified with test fixtures. The real web search needs the free Gemini and Tavily keys. |
 | 3 | Designer with several house associations shows an accurate career timeline | **Pass** (e.g. Jonathan Anderson, Raf Simons, Kim Jones; positions sorted, each with dates, sources and status) |
 | 4 | Shared name gives disambiguation | **Pass with fixtures; needs live run** for the identification step |
 | 5 | Quick Study gives a concise profile | **Pass with fixtures; needs live run** for content quality |

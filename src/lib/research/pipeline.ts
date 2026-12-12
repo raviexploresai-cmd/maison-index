@@ -1,8 +1,9 @@
 import "server-only";
-import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import { addUsage, claude, emptyUsage, FALLBACK, MODEL, type UsageTally } from "../ai/claude";
+import { generateJson } from "../ai/llm";
+import { webSearchProvider } from "../env";
 import type { Candidate, Claim, Designer, ResearchJob, ResearchProfile, ResearchSection, Source, VerificationStatus } from "../types";
-import { harvest, searchProvider } from "./providers";
+import { harvest, searchProvider, tavilySearch } from "./providers";
 import { IdentifySchema, MODE_GUIDE, SECTIONS, SynthesisSchema, type Synthesis } from "./schema";
 import { RANK, SourceRegistry } from "./sources";
 
@@ -24,41 +25,42 @@ Rules: retrieve and read substantive page content with web_fetch for the most im
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 export async function identify(query: string, usage: UsageTally): Promise<{ outcome: string; candidates: Candidate[]; explanation: string; notes: string; sources: Source[] }> {
-  const client = claude();
   const registry = new SourceRegistry(today());
-  const stream = client.beta.messages.stream({
-    model: MODEL(),
-    max_tokens: 8000,
-    system: SYSTEM_RESEARCHER(today()),
-    output_config: { effort: "low" },
-    tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
-    messages: [
-      {
-        role: "user",
-        content: `A user of a fashion research platform searched for: "${query}".
+  let notes: string;
+  if (webSearchProvider() === "claude") {
+    const stream = claude().beta.messages.stream({
+      model: MODEL(),
+      max_tokens: 8000,
+      system: SYSTEM_RESEARCHER(today()),
+      output_config: { effort: "low" },
+      tools: [{ type: "web_search_20260318", name: "web_search", max_uses: 3 }],
+      messages: [
+        {
+          role: "user",
+          content: `A user of a fashion research platform searched for: "${query}".
 Identify who this refers to. Search the web. Determine whether it is (a) one clearly identifiable fashion designer / creative director / couturier / costume designer, (b) ambiguous between several real people (list each, especially if more than one works in fashion), (c) a real person or brand who is not a fashion designer (e.g. a fashion house, a model, an actor), or (d) not found.
 Finish with a short factual note on the most likely identity: full name, nationality, main roles and dates.`,
-      },
-    ],
-    ...FALLBACK,
-  } as any);
-  const msg: any = await stream.finalMessage();
-  addUsage(usage, msg.usage);
-  const notes = harvest(msg.content, registry);
+        },
+      ],
+      ...FALLBACK,
+    } as any);
+    const msg: any = await stream.finalMessage();
+    addUsage(usage, msg.usage);
+    notes = harvest(msg.content, registry);
+  } else {
+    // Free path: Tavily search results (title, URL, extract) are the notes.
+    const a = await tavilySearch(`${query} fashion designer creative director`, registry, usage, { maxResults: 5, chars: 1500 });
+    const b = await tavilySearch(`who is ${query}`, registry, usage, { maxResults: 4, chars: 1200 });
+    notes = [...a, ...b].join("\n\n") || "No web results were found.";
+  }
 
-  const parsed: any = await client.messages.parse({
-    model: MODEL(),
-    max_tokens: 4000,
-    output_config: { effort: "low", format: zodOutputFormat(IdentifySchema) },
-    messages: [
-      {
-        role: "user",
-        content: `Query: "${query}"\n\nResearch notes:\n${notes}\n\nClassify the outcome. Use "single" only when one fashion-design identity clearly dominates. Use "ambiguous" when two or more real people could reasonably be meant. Use "not_a_designer" when the query is a real person or entity who is not a fashion designer (explain what they are; if it is a fashion house, say so). Candidates: give a one-line description and a disambiguator (e.g. "Belgian, Chanel artistic director since 2025"). Do not invent people.`,
-      },
-    ],
-  } as any);
-  addUsage(usage, parsed.usage);
-  const out = parsed.parsed_output ?? { outcome: "not_found", candidates: [], explanation: "The identification step returned no structured result." };
+  const out = await generateJson(IdentifySchema, {
+    system: SYSTEM_RESEARCHER(today()),
+    maxTokens: 4000,
+    effort: "low",
+    usage,
+    prompt: `Query: "${query}"\n\nResearch notes (web results):\n${notes}\n\nClassify the outcome. Use "single" only when one fashion-design identity clearly dominates. Use "ambiguous" when two or more real people could reasonably be meant. Use "not_a_designer" when the query is a real person or entity who is not a fashion designer (explain what they are; if it is a fashion house, say so). Use "not_found" when the notes do not identify anyone. Candidates: give a one-line description and a disambiguator (e.g. "Belgian, Chanel artistic director since 2025"). Use only people named in the notes. Do not invent people.`,
+  }).catch(() => ({ outcome: "not_found" as const, candidates: [], explanation: "The identification step returned no structured result." }));
   return { outcome: out.outcome, candidates: out.candidates, explanation: out.explanation, notes, sources: registry.all() };
 }
 
@@ -90,11 +92,10 @@ export async function synthesize(job: ResearchJob, dossier: string, sources: Sou
   const subject = job.chosenIdentity ?? job.query;
   const ranked = [...sources].sort((a, b) => RANK[b.type] - RANK[a.type]);
   const sourceList = ranked.map((s) => `${s.id} | ${s.type} | ${s.publisher} | ${s.title} | ${s.url}`).join("\n");
-  const client = claude();
-  const stream = client.messages.stream({
-    model: MODEL(),
-    max_tokens: job.mode === "academic" ? 64000 : 32000,
-    output_config: { effort: job.mode === "academic" ? "high" : "medium", format: zodOutputFormat(SynthesisSchema) },
+  return generateJson(SynthesisSchema, {
+    maxTokens: job.mode === "academic" ? 64000 : 32000,
+    effort: job.mode === "academic" ? "high" : "medium",
+    usage,
     system: `You are the senior research editor of MAISON INDEX. Convert research notes into a structured designer profile. Today's date is ${today()}.
 Hard rules:
 - Use ONLY information present in the research notes. Do not add facts from memory.
@@ -107,10 +108,7 @@ Hard rules:
 - Distinguish the designer's personal work from wider fashion-house studio work in collaborations.
 - Record contradictions between sources with dates and explain which source is more authoritative.
 Depth for this ${guide.label}: ${guide.depth}`,
-    messages: [
-      {
-        role: "user",
-        content: `Subject: ${subject}
+    prompt: `Subject: ${subject}
 
 Required sections, in this exact order (omit "references", which is generated from the source list):
 ${SECTIONS.filter((s) => s.key !== "references").map((s) => `${s.n} ${s.key} — ${s.title}`).join("\n")}
@@ -133,15 +131,7 @@ ${sourceList}
 
 RESEARCH NOTES:
 ${dossier}`,
-      },
-    ],
-  } as any);
-  const msg: any = await stream.finalMessage();
-  addUsage(usage, msg.usage);
-  if (msg.stop_reason === "refusal") throw new Error("The AI model declined to generate this profile.");
-  if (msg.stop_reason === "max_tokens") throw new Error("The profile was too long to generate in one pass. Retry, or choose Detailed Study.");
-  const text = msg.content.filter((b: any) => b.type === "text").map((b: any) => b.text).join("");
-  return SynthesisSchema.parse(JSON.parse(text));
+  });
 }
 /* eslint-enable @typescript-eslint/no-explicit-any */
 

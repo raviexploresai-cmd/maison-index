@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CompareAnalysis, ComparePicker } from "@/components/CompareTool";
 import { Container, PageHeader } from "@/components/ui";
 import { getCatalogue, positionsFor } from "@/lib/data/catalogue";
-import { hasClaude } from "@/lib/env";
+import { hasAI } from "@/lib/env";
 import { CATEGORY_LABEL, fmtDate } from "@/lib/format";
 
 export const metadata: Metadata = { title: "Compare designers" };
@@ -90,7 +90,7 @@ export default async function Compare({ searchParams }: PageProps<"/compare">) {
             </div>
             <section className="border-t border-ink pt-8">
               <p className="label mb-6">Comparative analysis</p>
-              <CompareAnalysis designers={selected} enabled={hasClaude()} />
+              <CompareAnalysis designers={selected} enabled={hasAI()} />
             </section>
           </>
         ) : (

@@ -66,7 +66,7 @@ export function AssistantChat({ enabled, signedIn, workspace, initial }: { enabl
   return (
     <div className="flex min-h-[60vh] flex-col">
       {!enabled && (
-        <p className="mb-8 border border-unconfirmed/40 bg-unconfirmed/5 p-4 text-sm">The assistant is not configured on this deployment (missing Claude API key). The archive remains fully browsable.</p>
+        <p className="mb-8 border border-unconfirmed/40 bg-unconfirmed/5 p-4 text-sm">The assistant is not configured on this deployment (missing AI key: GEMINI_API_KEY). The archive remains fully browsable.</p>
       )}
       <div className="flex-1 space-y-10">
         {msgs.length === 0 && (

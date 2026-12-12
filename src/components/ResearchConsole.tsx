@@ -137,7 +137,7 @@ export function ResearchConsole({
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-unconfirmed" />
           <div>
             <p className="font-medium text-ink">AI research is not configured on this deployment.</p>
-            <p className="mt-1 text-greige">The site still works with the curated archive. An administrator needs to add a Claude API key (ANTHROPIC_API_KEY) to enable new research.</p>
+            <p className="mt-1 text-greige">The site still works with the curated archive. An administrator needs to add a free Gemini key (GEMINI_API_KEY) and a free Tavily search key (TAVILY_API_KEY) to enable new research.</p>
           </div>
         </div>
       )}

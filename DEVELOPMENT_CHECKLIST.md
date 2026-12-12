@@ -53,17 +53,19 @@ Legend: [x] done and tested · [~] built, needs live accounts to test · [ ] not
 - [~] Review queue (approve, reject, correct text and verification, archive), content editor for 10 tables, image upload, limits, usage, errors
 
 ## Phase 10 — Quality
-- [x] Type check, lint, build, 16 tests, 31 smoke checks, RLS tests, mobile screenshots (see docs/TEST_RESULTS.md)
+- [x] Type check, lint, build, 27 tests, 31 smoke checks, RLS tests, mobile screenshots (see docs/TEST_RESULTS.md)
 
 ## Phase 11 — Deployment
-- [x] Step-by-step guide (docs/SETUP.md), .env.example
+- [x] Free version: pluggable AI provider (free Gemini by default, Claude optional), Tavily free web search
+- [x] Step-by-step guide for free accounts only (docs/SETUP.md), .env.example
 - [ ] Deployed to Vercel (waiting for accounts and keys)
 
 ---
 
 ## Known limitations
-1. **Not deployed yet.** Needs a Claude API key, Supabase project and Vercel account.
-2. **AI research has not run against the live API** (no key in the build environment). The pipeline is tested with fixtures; real output quality, timing and cost must be checked after the key is added.
+1. **Not deployed yet.** Needs free Google AI Studio, Tavily, Supabase and Vercel Hobby accounts.
+2. **AI research has not run against a live AI or search API** (no keys in the build environment). The Gemini and Claude paths are tested with mocked APIs; a request with a fake Gemini key reached Google and was correctly reported as a rejected key. Real output quality and timing must be checked after the keys are added.
+2a. **Free-tier trade-offs.** Gemini Flash-Lite writes less thorough profiles than Claude, and Tavily returns page extracts rather than whole pages, so free studies may have more “Reliable information not found.” sections. Free quotas (about 500 Gemini requests a day, 1,000 Tavily credits a month) cap usage; Google may use free-tier prompts to improve its products. Free Google Search grounding is not available for these Gemini models, which is why Tavily is used.
 3. **No photographs.** No images with confirmed display rights were available, so the site uses designed placeholders and links to original coverage. Admins can upload licensed images with full licence metadata.
 4. **Source mix.** 159 of the 242 curated sources are Wikipedia articles (used for long-established biographical and historical facts). All 2025–2026 leadership changes cite official or press sources. The brief asks to treat encyclopaedias as secondary; replacing these with primary sources is the first editorial task.
 5. **Links not machine-checked here.** The build environment blocks most websites; run `npm run check:sources` once from a normal connection.
@@ -72,7 +74,7 @@ Legend: [x] done and tested · [~] built, needs live accounts to test · [ ] not
 8. **Leadership is accurate as of 12 December 2026** and will go out of date. Saint Laurent and Alaïa had no officially named successor on that date.
 9. **Without Supabase,** AI results live in server memory and disappear on restart; accounts, workspace and admin are unavailable.
 10. **Default Supabase email** is rate-limited; add SMTP for real users.
-11. **Cost estimates** in the dashboard use list prices and are approximate.
+11. **Cost estimates** are $0 on the free setup; with the Claude upgrade they use list prices and are approximate.
 
 ## Future improvements
 1. Replace Wikipedia citations with official biographies, museum records and press, starting with current creative directors.

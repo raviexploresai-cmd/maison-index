@@ -24,10 +24,12 @@ async function main() {
   check(existing.existing?.slug === "john-galliano", "saved profile is offered before new research");
   const bad = await fetch(`${BASE}/api/research`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "x" }) });
   check(bad.status === 400, "input validation rejects a one-letter query");
-  if (!status.claude) {
+  if (!status.research) {
     const r = await fetch(`${BASE}/api/research`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ query: "An Unknown Designer Name", mode: "quick" }) });
     const j = await r.json();
-    check(r.status === 503 && j.config?.key === "ANTHROPIC_API_KEY", "TEST 12: missing Claude key gives a configuration error", j.error);
+    check(r.status === 503 && (j.config?.key === "GEMINI_API_KEY" || j.config?.key === "TAVILY_API_KEY"), "TEST 12: missing AI/search key gives a configuration error", j.error);
+  }
+  if (!status.ai) {
     const a = await fetch(`${BASE}/api/assistant`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ question: "Who leads Chanel?" }) });
     check(a.status === 503, "TEST 12: assistant reports configuration error");
   }

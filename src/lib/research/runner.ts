@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
-import { describeAiError, emptyUsage, MODEL, type UsageTally } from "../ai/claude";
+import { describeAiError, emptyUsage, type UsageTally } from "../ai/claude";
+import { activeModel } from "../ai/llm";
 import { getCatalogue, matchScore, slugify } from "../data/catalogue";
 import { acquireLease, getJob, logError, logUsage, releaseLease, saveProfile, updateJob, upsertAiDesigner } from "../data/store";
 import { env } from "../env";
@@ -124,7 +125,7 @@ export async function advanceJob(id: string): Promise<void> {
           subjectName: syn.identity.fullName,
           mode: job.mode,
           researchedAt: new Date().toISOString(),
-          model: MODEL(),
+          model: activeModel(),
           status: "ai_researched_draft",
           reviewState: "pending",
           sections,
@@ -137,7 +138,7 @@ export async function advanceJob(id: string): Promise<void> {
         const saved = await saveProfile(profile, job.userId);
         scratch.synthesis = undefined; // keep the row small once stored
         await save({ stage: "complete", progress: 100, designerSlug: slug, profileId: saved.id, message: `Research complete (${today()}).` });
-        await logUsage({ userId: job.userId, clientKey: scratch.clientKey ?? "server", kind: `research_${job.mode}`, model: MODEL(), ...usage });
+        await logUsage({ userId: job.userId, clientKey: scratch.clientKey ?? "server", kind: `research_${job.mode}`, model: activeModel(), ...usage });
         continue;
       }
 
@@ -151,7 +152,7 @@ export async function advanceJob(id: string): Promise<void> {
       await save({ attempts, message: `${info.message} Retrying automatically…`, error: null });
     } else {
       await save({ stage: "failed", attempts, error: info.message, message: info.config ? "Configuration required" : "Research failed" });
-      await logUsage({ userId: job.userId, clientKey: scratch.clientKey ?? "server", kind: `research_${job.mode}_failed`, model: MODEL(), ...usage });
+      await logUsage({ userId: job.userId, clientKey: scratch.clientKey ?? "server", kind: `research_${job.mode}_failed`, model: activeModel(), ...usage });
     }
   } finally {
     await releaseLease(id);

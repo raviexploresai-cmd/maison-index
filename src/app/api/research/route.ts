@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { clientKey, getUser } from "@/lib/auth";
 import { getCatalogue, matchScore } from "@/lib/data/catalogue";
 import { createJob, findActiveJob, latestProfile, updateJob } from "@/lib/data/store";
-import { configIssues, hasClaude } from "@/lib/env";
+import { canResearch, configIssues } from "@/lib/env";
 import { checkResearchAllowed } from "@/lib/research/limits";
 import { publicJob } from "@/lib/research/public";
 import { advanceJob } from "@/lib/research/runner";
@@ -45,8 +45,8 @@ export async function POST(req: Request) {
     }
   }
 
-  if (!hasClaude()) {
-    const issue = configIssues().find((i) => i.key === "ANTHROPIC_API_KEY");
+  if (!canResearch()) {
+    const issue = configIssues().find((i) => i.key === "GEMINI_API_KEY" || i.key === "TAVILY_API_KEY");
     return NextResponse.json({ error: "AI research is not configured on this deployment.", config: issue }, { status: 503 });
   }
 

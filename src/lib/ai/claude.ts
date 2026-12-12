@@ -1,4 +1,5 @@
 import "server-only";
+import { ApiError as GeminiApiError } from "@google/genai";
 import Anthropic from "@anthropic-ai/sdk";
 import { ConfigError, env, hasClaude } from "../env";
 
@@ -45,6 +46,13 @@ export function addUsage(t: UsageTally, usage: any) {
 /** Turns SDK / config errors into a short, user-safe message. */
 export function describeAiError(e: unknown): { message: string; config?: boolean; retryable?: boolean } {
   if (e instanceof ConfigError) return { message: e.message, config: true };
+  if (e instanceof GeminiApiError) {
+    if (e.status === 400 && /api key/i.test(e.message)) return { message: "The Gemini API key was rejected. Check GEMINI_API_KEY.", config: true };
+    if (e.status === 401 || e.status === 403) return { message: "The Gemini API key was rejected or lacks access. Check GEMINI_API_KEY and GEMINI_MODEL.", config: true };
+    if (e.status === 429) return { message: "The free Gemini quota is used up for now (requests per minute or per day). Please retry later.", retryable: true };
+    if (e.status === 404) return { message: "The Gemini model was not found. Check GEMINI_MODEL.", config: true };
+    return { message: `Gemini error (${e.status}). Please retry.`, retryable: true };
+  }
   if (e instanceof Anthropic.AuthenticationError) return { message: "The Claude API key was rejected. Check ANTHROPIC_API_KEY.", config: true };
   if (e instanceof Anthropic.PermissionDeniedError) return { message: "The Claude API key does not have access to this model or to web search. Enable web search in the Claude Console (Settings → Privacy / Tools).", config: true };
   if (e instanceof Anthropic.RateLimitError) return { message: "The AI provider is rate-limiting requests. Please retry in a minute.", retryable: true };

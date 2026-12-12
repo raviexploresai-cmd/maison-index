@@ -18,7 +18,7 @@ export default function Methodology() {
         </section>
         <section className="space-y-4">
           <h2 className="display text-3xl">The research engine</h2>
-          <p>When a designer is not in the archive, the engine first identifies the correct person (and asks you to choose when a name is ambiguous). It then searches the web through the Claude API’s search tool, reads the most authoritative pages, cross-checks facts, records contradictions with their dates, and structures the result into the fixed ten sections.</p>
+          <p>When a designer is not in the archive, the engine first identifies the correct person (and asks you to choose when a name is ambiguous). It then searches the web (with the Tavily search API on the free setup, or the Claude API’s search tool when the optional Claude upgrade is enabled), reads the most authoritative pages, cross-checks facts, records contradictions with their dates, and structures the result into the fixed ten sections.</p>
           <p>Source priority: official house and designer sites; museum archives; academic and fashion-school publications; interviews; reputable fashion publications and runway reviews; encyclopaedias as secondary references only.</p>
           <p>Every citation is checked against the list of pages actually retrieved during that study. Citations that point anywhere else are removed and the claim is downgraded. Empty sections say “Reliable information not found.” rather than being filled with generic text.</p>
         </section>

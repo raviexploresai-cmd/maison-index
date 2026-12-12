@@ -3,7 +3,7 @@
 **Global luxury fashion intelligence and design research platform.**
 Discover the designers, creative philosophies, collections and craftsmanship shaping the global language of fashion.
 
-> Status (12 December 2026): the application is built, tested locally and pushed to GitHub. **It is not deployed yet.** Deployment needs a Claude API key, a Supabase project and a Vercel account; see [docs/SETUP.md](docs/SETUP.md).
+> Status (12 December 2026): the application is built, tested locally and pushed to GitHub. **It is not deployed yet.** It runs entirely on free plans: deployment needs a free Google Gemini key, a free Tavily key, a free Supabase project and a free Vercel Hobby account; see [docs/SETUP.md](docs/SETUP.md).
 
 ## What it does
 
@@ -24,13 +24,15 @@ Discover the designers, creative philosophies, collections and craftsmanship sha
 
 ## Stack
 
-Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, row-level security) · Claude API (`claude-opus-5-5`, server-side web search and fetch) · deploys to Vercel.
+Next.js 16 (App Router, TypeScript) · Tailwind CSS 4 · Supabase (Postgres, Auth, Storage, row-level security) · AI: Google Gemini free tier (`gemini-3.5-flash-lite`) with Tavily free web search by default, or the optional paid Claude API (`claude-opus-5-5`, server-side web search and fetch) · deploys to Vercel Hobby (free).
 
 The site works in three levels:
 
 1. **No keys at all:** the full curated archive is browsable from the bundled dataset. AI features and accounts show a clear “not configured” message (spec TEST 12).
-2. **Claude key only:** AI research works and results are kept in server memory (lost on restart). Use only for trying it out.
-3. **Claude + Supabase (recommended / production):** everything persists; accounts, workspace and admin work.
+2. **AI keys only (Gemini + Tavily, free):** AI research works and results are kept in server memory (lost on restart). Use only for trying it out.
+3. **Gemini + Tavily + Supabase (recommended, all free):** everything persists; accounts, workspace and admin work.
+
+The AI provider is pluggable (`src/lib/ai/llm.ts`): with no `ANTHROPIC_API_KEY` the app uses free Gemini automatically; adding a Claude key upgrades it, and `AI_PROVIDER=gemini` keeps it free.
 
 ## Quick start (developers)
 
@@ -56,9 +58,9 @@ npm run dev                  # http://localhost:3000
 src/app/            pages and API routes
 src/components/     UI (ProfileView, ResearchConsole, TimelineExplorer, WorkspaceBoard, admin/…)
 src/lib/seed/       curated dataset: sources, houses, designers, positions, collections, concepts
-src/lib/research/   research engine: providers (Claude web search / Tavily), pipeline, runner, schema, limits
+src/lib/research/   research engine: providers (Tavily free search / Claude web search), pipeline, runner, schema, limits
 src/lib/data/       catalogue (Supabase or bundled), storage of jobs and profiles
-src/lib/ai/         Claude client, grounded answers for assistant and comparison
+src/lib/ai/         provider layer (Gemini free / Claude), grounded answers for assistant and comparison
 supabase/           migration, seed.sql, local RLS tests
 docs/               setup, deployment, test results
 ```
@@ -72,7 +74,7 @@ docs/               setup, deployment, test results
 - No paywall or log-in bypass; the web is read only through the search provider within its terms.
 - Personal notes are private by database policy (tested: other users, anonymous visitors and even admins cannot read them).
 - AI spend is capped by per-user and anonymous daily limits and a monthly budget, all editable by admins.
-- Claude requests use Anthropic’s server-side refusal fallback (`server-side-fallback-2026-07-01`, `fallbacks: "default"`), which reroutes a declined request to a fallback model by category.
+- AI use is free by default and capped by the free quotas themselves. When the optional Claude upgrade is used, Claude requests use Anthropic’s server-side refusal fallback (`server-side-fallback-2026-07-01`, `fallbacks: "default"`), which reroutes a declined request to a fallback model by category.
 
 ## Documentation
 

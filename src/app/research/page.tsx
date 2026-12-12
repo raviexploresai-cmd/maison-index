@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Container, PageHeader } from "@/components/ui";
 import { ResearchConsole } from "@/components/ResearchConsole";
 import { getUser } from "@/lib/auth";
-import { hasClaude } from "@/lib/env";
+import { canResearch } from "@/lib/env";
 import { MODE_GUIDE } from "@/lib/research/schema";
 
 export const metadata: Metadata = { title: "AI designer search" };
@@ -19,7 +19,7 @@ export default async function ResearchPage({ searchParams }: PageProps<"/researc
         Saved profiles open instantly. For anyone not yet in the archive, the research engine identifies the right person, searches multiple reliable sources, cross-checks facts, records contradictions and builds the ten-section profile with every source attached.
       </PageHeader>
       <Container className="max-w-5xl">
-        <ResearchConsole modes={modes} initialQuery={s("q") ?? ""} initialSlug={s("slug")} refresh={s("refresh") === "1"} initialJobId={s("job")} aiConfigured={hasClaude()} signedIn={Boolean(user)} />
+        <ResearchConsole modes={modes} initialQuery={s("q") ?? ""} initialSlug={s("slug")} refresh={s("refresh") === "1"} initialJobId={s("job")} aiConfigured={canResearch()} signedIn={Boolean(user)} />
         <section className="mt-20 grid gap-8 border-t border-stone/70 pt-8 text-[0.85rem] leading-relaxed text-greige md:grid-cols-3">
           <div>
             <p className="label mb-2">Sources, in priority order</p>

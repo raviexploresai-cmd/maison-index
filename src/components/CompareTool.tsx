@@ -66,7 +66,7 @@ export function CompareAnalysis({ designers, enabled }: { designers: string[]; e
           {state.loading ? "Analysing (about a minute)…" : "Generate comparative analysis"}
         </button>
       )}
-      {!enabled && <p className="mt-3 text-sm text-greige">AI analysis needs a Claude API key on this deployment. The side-by-side record above works without it.</p>}
+      {!enabled && <p className="mt-3 text-sm text-greige">AI analysis needs an AI key (a free GEMINI_API_KEY) on this deployment. The side-by-side record above works without it.</p>}
       {state.error && <p className="mt-4 text-sm text-unconfirmed">{state.error}</p>}
       {state.text && <RichAnswer text={state.text} sources={state.sources ?? []} anchor="cmp" />}
     </div>

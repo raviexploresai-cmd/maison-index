@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { z } from "zod/v4";
 import { groundedAnswer } from "@/lib/ai/assist";
-import { describeAiError, MODEL } from "@/lib/ai/claude";
+import { describeAiError } from "@/lib/ai/claude";
+import { activeModel } from "@/lib/ai/llm";
 import { archiveContext } from "@/lib/ai/context";
 import { clientKey, getUser } from "@/lib/auth";
 import { getCatalogue } from "@/lib/data/catalogue";
 import { latestProfile, logError, logUsage } from "@/lib/data/store";
-import { configIssues, hasClaude } from "@/lib/env";
+import { configIssues, hasAI, webSearchProvider } from "@/lib/env";
 import { checkAssistantAllowed } from "@/lib/research/limits";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ Separate documented facts (cited) from interpretation (lines beginning "Interpre
 export async function POST(req: Request) {
   const parsed = z.object({ designers: z.array(z.string().max(120)).min(2).max(4) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Choose two to four designers." }, { status: 400 });
-  if (!hasClaude()) return NextResponse.json({ error: "AI comparison is not configured on this deployment.", config: configIssues().find((i) => i.key === "ANTHROPIC_API_KEY") }, { status: 503 });
+  if (!hasAI()) return NextResponse.json({ error: "AI comparison is not configured on this deployment.", config: configIssues().find((i) => i.key === "GEMINI_API_KEY") }, { status: 503 });
   const user = await getUser();
   const key = await clientKey();
   const blocked = await checkAssistantAllowed({ userId: user?.id, isAdmin: user?.isAdmin, clientKey: key });
@@ -49,10 +50,10 @@ export async function POST(req: Request) {
       question: `Compare ${ds.map((d) => d.name).join(", ")}.`,
       archive: [...ctx.sources, ...extraSources].map((source) => ({ source })),
       archiveText: [ctx.text, ...extra].join("\n\n"),
-      maxSearches: 3,
+      maxSearches: webSearchProvider() ? 3 : 0,
       maxTokens: 10000,
     });
-    await logUsage({ userId: user?.id, clientKey: key, kind: "assistant", model: MODEL(), ...r.usage });
+    await logUsage({ userId: user?.id, clientKey: key, kind: "assistant", model: activeModel(), ...r.usage });
     return NextResponse.json({ analysis: r.text, sources: r.sources.map((s) => ({ id: s.id, title: s.title, url: s.url, publisher: s.publisher })) });
   } catch (e) {
     const info = describeAiError(e);

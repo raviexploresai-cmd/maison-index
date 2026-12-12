@@ -33,7 +33,7 @@ export default async function Settings() {
             {!byKind.size && <tr><td className="py-3 text-greige" colSpan={6}>No AI usage recorded yet.</td></tr>}
           </tbody>
         </table>
-        <p className="mt-3 text-[0.75rem] text-greige">Estimates use list prices (Claude Opus 5.5 $4 / $20 per million tokens; web search $10 per 1,000). Check the Claude Console for billed amounts.</p>
+        <p className="mt-3 text-[0.75rem] text-greige">On the free setup (Gemini free tier + Tavily free plan) the cost is $0; the counters show usage against free quotas (Tavily: 1,000 credits a month, counted as web searches). With the optional Claude upgrade, estimates use list prices (Claude Opus 5.5 $4 / $20 per million tokens; web search $10 per 1,000). Check the provider console for billed amounts.</p>
       </section>
     </div>
   );
