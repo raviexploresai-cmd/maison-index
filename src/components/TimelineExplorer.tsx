@@ -173,6 +173,10 @@ export function TimelineExplorer({ houses, designers, positions, initialHouses, 
               ))}
             </ul>
           )}
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link href={`/runway?house=${active.houseSlug}${active.curated ? `&designer=${active.designerSlug}` : ""}`} className="btn-ghost py-2">Collections from this period</Link>
+            {active.curated && <Link href={`/designers/${active.designerSlug}`} className="btn-ghost py-2">Open profile</Link>}
+          </div>
           {!active.curated && (
             <Link href={`/research?q=${encodeURIComponent(active.designerName)}`} className="btn-ghost mt-5 py-2">Research {active.designerName}</Link>
           )}

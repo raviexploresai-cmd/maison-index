@@ -3,6 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CollectionCard, HouseCard } from "@/components/cards";
 import { Container, StatusBadge } from "@/components/ui";
+import { WorkspaceActions } from "@/components/WorkspaceActions";
+import { getUser } from "@/lib/auth";
+import { hasSupabase } from "@/lib/env";
+import { bookmarkFor } from "@/lib/workspace";
 import { designersForConcept, getCatalogue } from "@/lib/data/catalogue";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +21,8 @@ export default async function ConceptPage({ params }: PageProps<"/design-languag
   const cat = await getCatalogue();
   const c = cat.concepts.find((x) => x.slug === slug);
   if (!c) notFound();
+  const user = await getUser();
+  const bookmark = user ? await bookmarkFor("concept", slug) : null;
   const designers = designersForConcept(cat, slug);
   const houses = c.houses.map((h) => cat.houses.find((x) => x.slug === h)).filter((h) => h !== undefined);
   const collections = c.collections.map((s) => cat.collections.find((x) => x.slug === s)).filter((x) => x !== undefined);
@@ -43,6 +49,9 @@ export default async function ConceptPage({ params }: PageProps<"/design-languag
           </Link>
           <h1 className="display rise mt-6 text-7xl md:text-9xl">{c.name}</h1>
           <p className="mt-8 max-w-3xl font-serif text-2xl leading-snug text-charcoal md:text-3xl">{c.definition}</p>
+          <div className="mt-8">
+            <WorkspaceActions signedIn={Boolean(user)} enabled={hasSupabase()} targetType="concept" targetId={slug} label={c.name} initial={bookmark} returnTo={`/design-language/${slug}`} />
+          </div>
         </Container>
       </section>
       <Container className="grid gap-16 pt-16 lg:grid-cols-12">

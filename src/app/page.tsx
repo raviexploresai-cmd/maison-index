@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CollectionCard, DesignerCard, HouseCard } from "@/components/cards";
 import { GlobalSearch } from "@/components/GlobalSearch";
+import { Reveal } from "@/components/Reveal";
 import { ArrowLink, Container, SectionHeading, StatusBadge } from "@/components/ui";
 import { designersForConcept, getCatalogue, positionsFor } from "@/lib/data/catalogue";
 import { listProfiles } from "@/lib/data/store";
@@ -62,6 +63,7 @@ export default async function Home() {
 
       <Container className="space-y-28 pt-24">
         {/* A — FEATURED DESIGNERS */}
+        <Reveal>
         <section>
           <SectionHeading index="A" kicker="Featured designers" title="Authors of the current moment" action={<ArrowLink href="/designers">All designers</ArrowLink>}>
             Creative directors and independent designers whose work is defining collections this season and the decade.
@@ -72,8 +74,10 @@ export default async function Home() {
             ))}
           </div>
         </section>
+        </Reveal>
 
         {/* B — CURRENT CREATIVE LEADERSHIP */}
+        <Reveal>
         <section>
           <SectionHeading index="B" kicker="Current creative leadership" title="Who leads each house now" action={<ArrowLink href="/timelines">Creative timelines</ArrowLink>}>
             Verified against official announcements and press coverage. Status as of {fmtDate(todayISO())}; dates of appointment and first collection are kept separate.
@@ -98,8 +102,10 @@ export default async function Home() {
             ))}
           </div>
         </section>
+        </Reveal>
 
         {/* C — RECENT RUNWAY COLLECTIONS */}
+        <Reveal>
         <section>
           <SectionHeading index="C" kicker="Recent runway collections" title="The latest shows, documented" action={<ArrowLink href="/runway">Runway archive</ArrowLink>}>
             Summaries record what coverage reported. Imagery appears only where a display licence has been added.
@@ -110,6 +116,7 @@ export default async function Home() {
             ))}
           </div>
         </section>
+        </Reveal>
 
         {/* D — DESIGN LANGUAGE SPOTLIGHT */}
         {concept && (
@@ -141,6 +148,7 @@ export default async function Home() {
         )}
 
         {/* E — DESIGNER DISCOVERY */}
+        <Reveal>
         <section>
           <SectionHeading index="E" kicker="Designer discovery" title="Find designers by city, idea or era" action={<ArrowLink href="/designers">Open filters</ArrowLink>} />
           <div className="grid gap-10 md:grid-cols-3">
@@ -186,8 +194,10 @@ export default async function Home() {
             </div>
           </div>
         </section>
+        </Reveal>
 
         {/* F — FASHION HOUSE HERITAGE */}
+        <Reveal>
         <section>
           <SectionHeading index="F" kicker="Fashion house heritage" title="Houses older than the industry around them" action={<ArrowLink href="/houses">All houses</ArrowLink>} />
           <div className="grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -196,8 +206,10 @@ export default async function Home() {
             ))}
           </div>
         </section>
+        </Reveal>
 
         {/* G — CREATIVE EVOLUTION */}
+        <Reveal>
         <section>
           <SectionHeading index="G" kicker="Creative evolution" title="One house, many authors: Dior" action={<ArrowLink href={`/timelines?houses=${EVOLUTION_HOUSE}`}>Explore timeline</ArrowLink>}>
             Each name below changed the silhouette of the house. Hover a tenure to see the dates.
@@ -206,8 +218,10 @@ export default async function Home() {
             items={evolution.map((p) => ({ name: p.designerName, slug: p.designerSlug, start: yearOf(p.start) ?? 0, end: yearOf(p.end) ?? new Date().getFullYear(), current: p.status === "current", role: p.role, curated: cat.designers.some((d) => d.slug === p.designerSlug) }))}
           />
         </section>
+        </Reveal>
 
         {/* H — RESEARCH SPOTLIGHT */}
+        <Reveal>
         <section>
           <SectionHeading index="H" kicker="Research spotlight" title="From the research library" action={<ArrowLink href="/library">Research library</ArrowLink>}>
             Ten-section designer studies with sources, verification and contradictions recorded.
@@ -241,8 +255,10 @@ export default async function Home() {
             </div>
           )}
         </section>
+        </Reveal>
 
         {/* I — START YOUR RESEARCH */}
+        <Reveal>
         <section className="-mx-5 bg-ink px-5 py-24 text-ivory md:-mx-10 md:px-10">
           <div className="mx-auto max-w-3xl text-center">
             <p className="label text-ivory/50">I · Start your research</p>
@@ -263,6 +279,7 @@ export default async function Home() {
             </div>
           </div>
         </section>
+        </Reveal>
       </Container>
     </>
   );
