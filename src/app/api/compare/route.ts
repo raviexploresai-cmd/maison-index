@@ -13,7 +13,7 @@ import { checkAssistantAllowed } from "@/lib/research/limits";
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
-const SYSTEM = `You write comparative design analysis for MAISON INDEX. Compare the designers using only the archive context and AI study excerpts supplied (cite [S#] markers) and, where needed, web search results.
+const SYSTEM = `You write comparative design analysis for ATELIER ATLAS. Compare the designers using only the archive context and AI study excerpts supplied (cite [S#] markers) and, where needed, web search results.
 Structure the answer with these headings, each on its own line starting with "## ": Career paths, Silhouette & construction, Materials & surface, Philosophy & influences, Approach to house codes, Shared ground and key differences.
 Separate documented facts (cited) from interpretation (lines beginning "Interpretation:"). Never invent collections, dates, quotations or techniques. If evidence is thin for a heading, say "Reliable information not found."`;
 

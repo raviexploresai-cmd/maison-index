@@ -33,7 +33,7 @@ export default async function SearchPage({ searchParams }: PageProps<"/search">)
                 <p className="mt-2 max-w-xl text-sm text-charcoal">
                   {strong
                     ? `${strong.designer.name} already has a profile. You can open it, or refresh it with new AI research.`
-                    : `MAISON INDEX can research “${q}” across official, press, museum and academic sources and build a cited ten-section profile.`}
+                    : `ATELIER ATLAS can research “${q}” across official, press, museum and academic sources and build a cited ten-section profile.`}
                 </p>
               </div>
               <div className="flex flex-wrap gap-3">

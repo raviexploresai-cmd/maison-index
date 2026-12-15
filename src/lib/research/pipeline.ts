@@ -17,7 +17,7 @@ import { RANK, SourceRegistry } from "./sources";
 
 export const today = () => new Date().toISOString().slice(0, 10);
 
-const SYSTEM_RESEARCHER = (date: string) => `You are the research engine of MAISON INDEX, a fashion research platform used by professional designers and fashion-design graduates.
+const SYSTEM_RESEARCHER = (date: string) => `You are the research engine of ATELIER ATLAS, a fashion research platform used by professional designers and fashion-design graduates.
 Today's date is ${date}. Your training knowledge may be out of date: confirm every current role, appointment and recent collection with live web sources, and prefer the most recent authoritative reporting.
 Source priority: (1) official house announcements, group press releases (LVMH, Kering, Prada Group, OTB, Richemont, Puig…) and official biographies; (2) museum collection records and exhibition catalogues; (3) designer interviews; (4) reputable fashion publications (Vogue Runway, WWD, The Business of Fashion, The New York Times, AnOther, Dazed, W, FashionUnited); (5) encyclopaedias only as a starting point.
 Rules: retrieve and read substantive page content with web_fetch for the most important sources instead of relying on snippets. Never bypass paywalls or log-ins; if a page is inaccessible, use another source. Never invent names, dates, collection titles, quotations or collaborations. When sources disagree, report each version with its date and source. Distinguish announcement date, effective start date, departure date and first-collection date. Separate documented facts from your interpretation. Write factual research notes, not prose for publication.`;
@@ -96,7 +96,7 @@ export async function synthesize(job: ResearchJob, dossier: string, sources: Sou
     maxTokens: job.mode === "academic" ? 64000 : 32000,
     effort: job.mode === "academic" ? "high" : "medium",
     usage,
-    system: `You are the senior research editor of MAISON INDEX. Convert research notes into a structured designer profile. Today's date is ${today()}.
+    system: `You are the senior research editor of ATELIER ATLAS. Convert research notes into a structured designer profile. Today's date is ${today()}.
 Hard rules:
 - Use ONLY information present in the research notes. Do not add facts from memory.
 - Cite with source ids exactly as listed (e.g. "S4"). Never cite an id that is not in the source list.

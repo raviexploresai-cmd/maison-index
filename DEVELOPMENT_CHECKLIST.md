@@ -1,4 +1,4 @@
-# MAISON INDEX development checklist
+# ATELIER ATLAS development checklist
 
 Legend: [x] done and tested · [~] built, needs live accounts to test · [ ] not done
 

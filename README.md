@@ -1,4 +1,4 @@
-# MAISON INDEX
+# ATELIER ATLAS
 
 **Global luxury fashion intelligence and design research platform.**
 Discover the designers, creative philosophies, collections and craftsmanship shaping the global language of fashion.

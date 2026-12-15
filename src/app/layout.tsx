@@ -9,7 +9,7 @@ const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["
 const inter = Inter({ variable: "--font-inter", subsets: ["latin", "latin-ext"] });
 
 export const metadata: Metadata = {
-  title: { default: "MAISON INDEX — Global Luxury Fashion Intelligence", template: "%s — MAISON INDEX" },
+  title: { default: "ATELIER ATLAS — Global Luxury Fashion Intelligence", template: "%s — ATELIER ATLAS" },
   description: "Discover the designers, creative philosophies, collections and craftsmanship shaping the global language of fashion.",
 };
 

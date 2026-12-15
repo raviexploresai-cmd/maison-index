@@ -1,5 +1,5 @@
 /**
- * Core domain model for MAISON INDEX.
+ * Core domain model for ATELIER ATLAS.
  * Designers and fashion houses are separate entities joined through positions
  * (many-to-many, with role, scope and dates on every relationship).
  */

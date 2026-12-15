@@ -1,5 +1,5 @@
 -- ═══════════════════════════════════════════════════════════════════════════
--- MAISON INDEX — database schema (Supabase / PostgreSQL)
+-- ATELIER ATLAS — database schema (Supabase / PostgreSQL)
 -- Run in Supabase → SQL Editor, or `supabase db push`.
 -- ═══════════════════════════════════════════════════════════════════════════
 

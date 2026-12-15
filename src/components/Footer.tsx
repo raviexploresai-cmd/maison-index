@@ -7,7 +7,7 @@ export function Footer() {
       <div className="mx-auto grid max-w-[1400px] gap-12 px-5 py-16 md:grid-cols-12 md:px-10">
         <div className="md:col-span-5">
           <p className="font-serif text-3xl tracking-[0.18em] text-ivory">
-            MAISON <span className="italic tracking-[0.06em]">Index</span>
+            ATELIER <span className="italic tracking-[0.06em]">Atlas</span>
           </p>
           <p className="mt-5 max-w-sm text-sm leading-relaxed text-ivory/60">
             A research platform for the designers, creative directors and houses shaping the language of fashion. Every factual claim carries its sources and a verification status. Editorial analysis is labelled as interpretation.

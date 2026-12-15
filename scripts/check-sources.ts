@@ -6,7 +6,7 @@
  */
 import { SOURCES } from "../src/lib/seed/sources";
 
-const UA = "MaisonIndexLinkCheck/1.0";
+const UA = "AtelierAtlasLinkCheck/1.0";
 async function status(url: string): Promise<number> {
   for (const method of ["HEAD", "GET"]) {
     try {

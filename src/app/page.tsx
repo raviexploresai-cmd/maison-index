@@ -264,7 +264,7 @@ export default async function Home() {
             <p className="label text-ivory/50">I · Start your research</p>
             <h2 className="font-serif mt-6 text-5xl font-light leading-[0.95] md:text-7xl">Any designer. Any era. Sourced.</h2>
             <p className="mx-auto mt-6 max-w-xl text-[0.97rem] leading-relaxed text-ivory/65">
-              If a designer is not yet in the archive, MAISON INDEX researches them across official, press, museum and academic sources, then builds a ten-section study with every claim cited.
+              If a designer is not yet in the archive, ATELIER ATLAS researches them across official, press, museum and academic sources, then builds a ten-section study with every claim cited.
             </p>
             <div className="mt-10 text-left">
               <GlobalSearch variant="hero" />

@@ -87,7 +87,7 @@ export function AssistantChat({ enabled, signedIn, workspace, initial }: { enabl
           ) : (
             <article key={i} className="max-w-3xl">
               <div className="mb-3 flex flex-wrap items-center gap-3">
-                <p className="label">Maison Index</p>
+                <p className="label">Atelier Atlas</p>
                 {m.usedWeb && (
                   <span className="flex items-center gap-1 text-[0.68rem] text-greige">
                     <Globe className="h-3 w-3" /> searched the web

@@ -13,11 +13,11 @@ interface MemoryStore {
   usage: { key: string; at: number; kind: string }[];
 }
 
-const g = globalThis as unknown as { __maisonMemory?: MemoryStore };
+const g = globalThis as unknown as { __atelierMemory?: MemoryStore };
 
 export function memory(): MemoryStore {
-  if (!g.__maisonMemory) {
-    g.__maisonMemory = { jobs: new Map(), profiles: new Map(), aiDesigners: [], extraSources: [], usage: [] };
+  if (!g.__atelierMemory) {
+    g.__atelierMemory = { jobs: new Map(), profiles: new Map(), aiDesigners: [], extraSources: [], usage: [] };
   }
-  return g.__maisonMemory;
+  return g.__atelierMemory;
 }

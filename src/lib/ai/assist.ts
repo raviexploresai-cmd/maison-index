@@ -86,7 +86,7 @@ export async function groundedAnswer(opts: {
       maxTokens: opts.maxTokens ?? 8000,
       effort: "medium",
       usage,
-      prompt: `${history ? `CONVERSATION SO FAR:\n${history}\n\n` : ""}MAISON INDEX ARCHIVE CONTEXT (curated, verified register; cite as [S#]):
+      prompt: `${history ? `CONVERSATION SO FAR:\n${history}\n\n` : ""}ATELIER ATLAS ARCHIVE CONTEXT (curated, verified register; cite as [S#]):
 ${archiveText || "(no matching archive records)"}
 
 ARCHIVE SOURCES:
@@ -117,7 +117,7 @@ ${opts.question}`,
         .map((t) => ({ role: t.role, content: t.content.slice(0, 6000) })),
       {
         role: "user",
-        content: `MAISON INDEX ARCHIVE CONTEXT (curated, verified register; cite as [S#]):
+        content: `ATELIER ATLAS ARCHIVE CONTEXT (curated, verified register; cite as [S#]):
 ${archiveText || "(no matching archive records)"}
 
 ARCHIVE SOURCES:

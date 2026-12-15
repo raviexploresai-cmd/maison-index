@@ -1,4 +1,4 @@
-# Setting up and deploying MAISON INDEX (free version)
+# Setting up and deploying ATELIER ATLAS (free version)
 
 This guide needs no developer tools and **no payment**. Everything is done in web browsers. Allow about 30–45 minutes.
 You will create four free accounts: **Google AI Studio** (AI), **Tavily** (web search), **Supabase** (database and sign-in) and **Vercel** (hosting). None of them asks for a credit card on the free plan.
@@ -35,7 +35,7 @@ The free plan gives **1,000 credits a month**. Each search costs 1 credit. Rough
 4. New query again. Open [`supabase/seed.sql`](../supabase/seed.sql) → **Raw**, copy all, paste, **Run**. This loads the 99 designers, 52 houses, 152 leadership records, 22 collections, 15 design concepts and 242 sources. (It is about 550 KB; if the editor struggles, a developer can run `npm run db:seed` instead.)
 5. **Project Settings → API Keys**: copy the **Project URL**, the **Publishable key** (`sb_publishable_…`) and the **Secret key** (`sb_secret_…`). Older projects show “anon” and “service_role” keys instead; those work too.
 6. **Authentication → Sign In / Providers → Email**: keep Email enabled. “Confirm email” on is recommended.
-7. **Authentication → URL Configuration**: after deployment (step 5) set **Site URL** to your Vercel address (for example `https://maison-index.vercel.app`) and add `https://maison-index.vercel.app/auth/callback` under **Redirect URLs**.
+7. **Authentication → URL Configuration**: after deployment (step 5) set **Site URL** to your Vercel address (for example `https://atelier-atlas.vercel.app`) and add `https://atelier-atlas.vercel.app/auth/callback` under **Redirect URLs**.
 
 Free-plan notes: a free project **pauses after 7 days with little activity**. Your data is kept; open the Supabase dashboard and click **Resume project** (possible for up to a year). The built-in email sender is rate-limited and meant for testing, which is fine for a small number of sign-ups.
 
@@ -46,7 +46,7 @@ The code lives at <https://github.com/raviexploresai-cmd/maison-index>.
 ## 5. Free hosting: Vercel Hobby
 
 1. Go to <https://vercel.com> and sign up with your GitHub account. Choose the **Hobby** (free) plan. Hobby is for personal, non-commercial projects.
-2. **Add New → Project**, choose `maison-index`, keep the detected framework (**Next.js**) and do not change build settings.
+2. **Add New → Project**, choose `atelier-atlas`, keep the detected framework (**Next.js**) and do not change build settings.
 3. Before clicking Deploy, open **Environment Variables** and add (names exactly as written):
 
 | Name | Value |
@@ -57,7 +57,7 @@ The code lives at <https://github.com/raviexploresai-cmd/maison-index>.
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable (or anon) key |
 | `SUPABASE_SECRET_KEY` | Supabase secret (or service_role) key |
 | `ADMIN_EMAILS` | the email address you will sign up with, e.g. `you@example.com` |
-| `NEXT_PUBLIC_SITE_URL` | your site address, e.g. `https://maison-index.vercel.app` (you can fix this after the first deploy) |
+| `NEXT_PUBLIC_SITE_URL` | your site address, e.g. `https://atelier-atlas.vercel.app` (you can fix this after the first deploy) |
 
    Optional: `GEMINI_MODEL` (default `gemini-3.5-flash-lite`), `DAILY_RESEARCH_LIMIT`, `ANON_DAILY_RESEARCH_LIMIT`.
 4. Click **Deploy**. When it finishes, open the address Vercel shows.

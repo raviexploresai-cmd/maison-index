@@ -13,7 +13,7 @@ export default async function Assistant({ searchParams }: PageProps<"/assistant"
   return (
     <>
       <PageHeader kicker="AI fashion assistant" title={<>Ask the <em>archive</em></>}>
-        Questions are answered from the MAISON INDEX archive first, then from live sources. Facts are cited; interpretation is labelled. Save useful answers to your private research notes.
+        Questions are answered from the ATELIER ATLAS archive first, then from live sources. Facts are cited; interpretation is labelled. Save useful answers to your private research notes.
       </PageHeader>
       <Container className="max-w-4xl">
         <AssistantChat enabled={hasAI()} signedIn={Boolean(user)} workspace={hasSupabase()} initial={typeof sp.q === "string" ? sp.q : undefined} />

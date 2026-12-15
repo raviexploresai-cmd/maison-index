@@ -32,7 +32,7 @@ interface Scratch {
 }
 
 export const workerSecret = () =>
-  process.env.RESEARCH_WORKER_SECRET || createHash("sha256").update(`maison:${env.supabaseSecretKey}:${env.anthropicKey}`).digest("hex").slice(0, 40);
+  process.env.RESEARCH_WORKER_SECRET || createHash("sha256").update(`atelier:${env.supabaseSecretKey}:${env.anthropicKey}`).digest("hex").slice(0, 40);
 
 export function isTerminal(job: ResearchJob) {
   return TERMINAL.has(job.stage);
