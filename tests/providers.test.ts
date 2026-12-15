@@ -81,3 +81,14 @@ describe("Tavily free web search", () => {
     await expect(tavilySearch("x", new SourceRegistry("2026-12-12"), emptyUsage())).rejects.toThrow(/allowance/);
   });
 });
+
+import { normalizeSupabaseUrl } from "@/lib/supabase/url";
+describe("Supabase URL normalisation", () => {
+  it("accepts the common pasted forms", () => {
+    const want = "https://abcdefgh.supabase.co";
+    for (const v of ["https://abcdefgh.supabase.co", "https://abcdefgh.supabase.co/", "https://abcdefgh.supabase.co/rest/v1/", "https://abcdefgh.supabase.co/auth/v1", " abcdefgh.supabase.co ", '"https://abcdefgh.supabase.co"', "https://supabase.com/dashboard/project/abcdefgh/settings/api"])
+      expect(normalizeSupabaseUrl(v)).toBe(want);
+    expect(normalizeSupabaseUrl("")).toBe("");
+    expect(normalizeSupabaseUrl("http://localhost:54321/")).toBe("http://localhost:54321");
+  });
+});

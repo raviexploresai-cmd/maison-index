@@ -42,7 +42,7 @@ export async function createJob(job: Omit<ResearchJob, "id" | "createdAt" | "upd
     })
     .select("*")
     .single();
-  if (error) throw new Error(`Could not create research job: ${error.message}`);
+  if (error) throw new Error(`Could not create research job: ${error.message}${/invalid path|not found|relation .* does not exist|schema cache/i.test(error.message) ? " (check that NEXT_PUBLIC_SUPABASE_URL is just https://<project>.supabase.co and that 0001_init.sql was run in the Supabase SQL Editor)" : /invalid api key|jwt|unauthorized/i.test(error.message) ? " (check SUPABASE_SECRET_KEY in Vercel)" : ""}`);
   return jobFromRow(data);
 }
 
